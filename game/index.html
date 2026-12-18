@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Train on the Sea: Card Voyage — 列车压海卡牌</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{--ink:#0b2a3f;--paper:#fdf6e3;--sea:#0e6e8c;--sea2:#0a4d66;--gold:#f2b33d;--red:#d64541;--card:#fffaf0}
+  body{font-family:Georgia,'Times New Roman','PingFang SC','Microsoft YaHei',serif;background:linear-gradient(180deg,#082f45,#0a4d66 55%,#07303f);color:var(--paper);min-height:100vh;padding:14px}
+  .wrap{max-width:980px;margin:0 auto}
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  h1{font-size:clamp(22px,4vw,36px);letter-spacing:.5px}
+  h1 small{display:block;font-size:13px;font-weight:normal;opacity:.85;letter-spacing:2px}
+  .btn{background:var(--gold);color:var(--ink);border:none;border-radius:999px;padding:8px 18px;font:inherit;font-weight:bold;cursor:pointer}
+  .btn:hover{filter:brightness(1.08)} .btn.ghost{background:transparent;color:var(--paper);border:1px solid #ffffff66}
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+  .stat{background:#ffffff14;border:1px solid #ffffff2e;border-radius:14px;padding:10px 12px;text-align:center}
+  .stat b{font-size:26px;display:block} .stat span{font-size:12px;letter-spacing:1px;opacity:.9}
+  .bar{height:8px;background:#ffffff26;border-radius:99px;overflow:hidden;margin:4px 0 12px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ffd97a);width:0;transition:width .5s}
+  .scene{position:relative;border-radius:18px;overflow:hidden;border:1px solid #ffffff38;box-shadow:0 14px 40px #0008}
+  .scene svg{display:block;width:100%;height:auto}
+  .train{animation:bob 3.2s ease-in-out infinite;transform-origin:50% 70%}
+  .whale{animation:breach 5s ease-in-out infinite;transform-origin:72% 72%}
+  .wave{animation:drift 7s linear infinite}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-.4deg)}50%{transform:translateY(-6px) rotate(.4deg)}}
+  @keyframes breach{0%,100%{transform:translateY(14px) rotate(4deg)}45%{transform:translateY(-16px) rotate(-7deg)}}
+  @keyframes drift{from{transform:translateX(0)}to{transform:translateX(-120px)}}
+  .shake{animation:shake .45s} @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+  .row{display:grid;grid-template-columns:230px 1fr;gap:14px;margin-top:14px}
+  @media(max-width:700px){.row{grid-template-columns:1fr}.hud{grid-template-columns:repeat(2,1fr)}}
+  .sea-card{background:linear-gradient(160deg,#123f5c,#0a2c42);border:2px solid #7fd4e8;border-radius:16px;padding:14px;text-align:center;min-height:150px}
+  .sea-card .ico{font-size:44px;line-height:1.1}
+  .sea-card h3{margin:4px 0} .sea-card p{font-size:13px;opacity:.92}
+  .sea-card.danger{border-color:var(--red)} .sea-card.good{border-color:#7ee2a0}
+  .hand{display:flex;gap:10px;flex-wrap:wrap;align-content:flex-start}
+  .card{flex:1 1 140px;max-width:190px;background:var(--card);color:var(--ink);border-radius:16px;padding:14px 12px;cursor:pointer;border:3px solid transparent;transition:transform .15s,border-color .15s;text-align:center;box-shadow:0 8px 20px #0006}
+  .card:hover{transform:translateY(-6px) rotate(-.6deg);border-color:var(--gold)}
+  .card .ico{font-size:38px;line-height:1.15} .card h3{font-size:16px;margin:4px 0}
+  .card p{font-size:12.5px;line-height:1.45;color:#33566b} .card .tag{display:inline-block;margin-top:8px;background:#0e6e8c;color:#fff;border-radius:99px;padding:2px 10px;font-size:11px}
+  .card.played{opacity:.35;pointer-events:none;transform:scale(.94)}
+  .log{background:#00000038;border:1px solid #ffffff26;border-radius:14px;padding:12px 16px;margin-top:14px;font-size:14px;line-height:1.65;min-height:74px}
+  .log b{color:var(--gold)}
+  .overlay{position:fixed;inset:0;background:#041c2acc;display:none;align-items:center;justify-content:center;padding:18px;z-index:9}
+  .overlay.show{display:flex}
+  .panel{background:var(--paper);color:var(--ink);max-width:560px;width:100%;border-radius:20px;padding:28px;text-align:center;box-shadow:0 24px 60px #000a}
+  .panel h2{font-size:30px;margin-bottom:8px}.panel p{line-height:1.7;margin:8px 0}
+  .stars{font-size:44px;color:var(--gold);letter-spacing:8px;text-shadow:0 2px 0 #b97e14}
+  .score{font-size:20px}.score b{font-size:34px}
+  .rules{text-align:left;font-size:14px;line-height:1.75}
+  footer{opacity:.75;font-size:12px;text-align:center;margin:16px 0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span data-i="title"></span><small data-i="subtitle"></small></h1>
+    <div>
+      <button class="btn ghost" id="langBtn">中文 / EN</button>
+      <button class="btn ghost" id="soundBtn">🔊</button>
+      <button class="btn" id="restartBtn" data-i="restart"></button>
+    </div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><b id="hull">10</b><span data-i="hull"></span></div>
+    <div class="stat"><b id="tickets">0</b><span data-i="tickets"></span></div>
+    <div class="stat"><b id="affinity">0</b><span data-i="affinity"></span></div>
+    <div class="stat"><b id="round">1 / 12</b><span data-i="round"></span></div>
+  </div>
+  <div class="bar"><i id="progress"></i></div>
+
+  <div class="scene" id="scene">
+    <svg viewBox="0 0 960 340" role="img" aria-label="A train crossing the open sea beside a humpback whale">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7c873"/><stop offset=".55" stop-color="#f2e3b3"/><stop offset="1" stop-color="#bfe3ea"/></linearGradient>
+        <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12809f"/><stop offset="1" stop-color="#083d57"/></linearGradient>
+      </defs>
+      <rect width="960" height="340" fill="url(#sky)"/>
+      <circle cx="830" cy="66" r="38" fill="#ffdf8e"/><circle cx="830" cy="66" r="54" fill="#ffdf8e" opacity=".3"/>
+      <g fill="#ffffff" opacity=".85"><ellipse cx="150" cy="58" rx="70" ry="16"/><ellipse cx="205" cy="46" rx="48" ry="14"/><ellipse cx="560" cy="42" rx="58" ry="13"/></g>
+      <g stroke="#33566b" stroke-width="3" fill="none" stroke-linecap="round"><path d="M330 70 q10-10 20 0 q10-10 20 0"/><path d="M660 96 q9-9 18 0 q9-9 18 0"/></g>
+      <rect y="205" width="960" height="135" fill="url(#sea)"/>
+      <g class="wave" stroke="#bfeef7" stroke-width="4" fill="none" opacity=".55" stroke-linecap="round">
+        <path d="M-40 238 q30-14 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0"/>
+        <path d="M-90 292 q30-14 60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0 t60 0"/>
+      </g>
+      <g class="whale">
+        <path d="M600 268 Q660 196 748 210 Q812 220 828 258 Q760 282 676 282 Q622 282 600 268Z" fill="#2c5f7c"/>
+        <path d="M612 262 Q570 236 548 200 Q596 208 622 238Z" fill="#2c5f7c"/>
+        <path d="M640 276 Q706 292 786 268 Q720 300 652 290Z" fill="#dceef2"/>
+        <circle cx="786" cy="240" r="6" fill="#0b2a3f"/>
+        <path d="M700 214 q6-26-8-40 M716 216 q14-24 6-42" stroke="#eaf7fa" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+      </g>
+      <g class="train">
+        <g fill="#ffffff" opacity=".9"><circle cx="238" cy="96" r="15"/><circle cx="216" cy="82" r="20"/><circle cx="188" cy="66" r="25"/></g>
+        <rect x="228" y="104" width="18" height="34" rx="4" fill="#26343f"/>
+        <rect x="120" y="138" width="430" height="58" rx="12" fill="#b83a32"/>
+        <rect x="120" y="138" width="430" height="16" rx="8" fill="#7e241f"/>
+        <rect x="452" y="112" width="98" height="84" rx="12" fill="#26343f"/>
+        <rect x="470" y="126" width="58" height="34" rx="6" fill="#ffe9a8"/>
+        <g fill="#ffe9a8"><rect x="146" y="162" width="40" height="26" rx="5"/><rect x="206" y="162" width="40" height="26" rx="5"/><rect x="266" y="162" width="40" height="26" rx="5"/><rect x="326" y="162" width="40" height="26" rx="5"/><rect x="386" y="162" width="40" height="26" rx="5"/></g>
+        <circle cx="168" cy="206" r="17" fill="#16222b"/><circle cx="268" cy="206" r="17" fill="#16222b"/><circle cx="368" cy="206" r="17" fill="#16222b"/><circle cx="492" cy="206" r="21" fill="#16222b"/>
+        <g fill="#f2b33d"><circle cx="168" cy="206" r="6"/><circle cx="268" cy="206" r="6"/><circle cx="368" cy="206" r="6"/><circle cx="492" cy="206" r="7"/></g>
+        <path d="M96 224 Q320 244 580 222" stroke="#eaf7fa" stroke-width="6" fill="none" stroke-linecap="round" opacity=".75"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="row">
+    <div class="sea-card" id="seaCard"></div>
+    <div>
+      <h2 style="font-size:17px;margin-bottom:10px" data-i="choose"></h2>
+      <div class="hand" id="hand"></div>
+    </div>
+  </div>
+
+  <div class="log" id="log"></div>
+  <footer data-i="footer"></footer>
+</div>
+
+<div class="overlay" id="overlay"><div class="panel" id="panel"></div></div>
+
+<script>
+"use strict";
+const I18N = {
+  en:{title:"Train on the Sea: Card Voyage",subtitle:"FEED THE WHALE · DODGE THE REEFS · COLLECT THE TICKETS",
+    restart:"↻ New voyage",hull:"🚂 HULL",tickets:"🎟️ TICKETS",affinity:"🐋 WHALE AFFINITY",round:"ROUND",
+    choose:"Play one card this round 👇",footer:"Single-file offline card game · 12 rounds · Score = tickets + affinity × 2",
+    seaNext:"🌊 Sea forecast",deck:"Deck",start:"<b>All aboard!</b> The sea shows its card first — then you answer with one of yours. Survive 12 rounds to reach the final station.",
+    played:(c)=>`You played <b>${c}</b>.`,sea:(c)=>`The sea answers: <b>${c}</b>.`,
+    arrived:"🏁 Final station reached!",sunk:"💥 The train could go no further…",
+    finalScore:"Final score",starsHint:"Tickets + affinity × 2",
+    again:"↻ Sail again",how:"How to play",
+    rules:"You are the conductor of a train that runs straight across the open sea — no bridge, no land — beside a humpback whale.<br><br>• 12 rounds. Each round the <b>sea card</b> is revealed first, then you play <b>1 hand card</b> (hand refills to 3; max 5).<br>• <b>Hull</b> starts at 10 — if it hits 0, the voyage ends.<br>• <b>Tickets</b> are points. <b>Whale affinity</b> is worth 2 points each, and at 4+ the whale escort pays out.<br>• Read the forecast: slow down for reefs, feed the whale before it escorts you, and don't full-speed into a storm.<br><br>Score = tickets + affinity × 2. Earn up to ⭐⭐⭐.",
+    begin:"🚂 Begin the voyage"},
+  zh:{title:"列车压海卡牌",subtitle:"喂鲸 · 躲礁 · 收车票",
+    restart:"↻ 重新启程",hull:"🚂 耐久",tickets:"🎟️ 车票",affinity:"🐋 鲸鱼好感",round:"回合",
+    choose:"本回合打出一张手牌 👇",footer:"单文件离线卡牌游戏 · 12 回合 · 总分 = 车票 + 鲸鱼好感 × 2",
+    seaNext:"🌊 海况预告",deck:"牌堆",start:"<b>请上车！</b>海面先出海况牌，你再打出一张手牌应对。撑满 12 回合，抵达终点站。",
+    played:(c)=>`你打出了 <b>${c}</b>。`,sea:(c)=>`海面回应：<b>${c}</b>。`,
+    arrived:"🏁 抵达终点站！",sunk:"💥 列车再也开不动了……",
+    finalScore:"最终得分",starsHint:"车票 + 鲸鱼好感 × 2",
+    again:"↻ 再来一局",how:"玩法说明",
+    rules:"你是一列海上列车的乘务长——没有桥、没有陆地，列车直接压着海面开，座头鲸在旁伴游。<br><br>• 共 12 回合。每回合海面先亮出<b>海况牌</b>，你再打出 <b>1 张手牌</b>（手牌补到 3 张，上限 5 张）。<br>• <b>耐久</b>初始 10，归零则旅程结束。<br>• <b>车票</b>是分数；<b>鲸鱼好感</b>每点值 2 分，好感 ≥4 时鲸群护航还会送车票。<br>• 看预告出牌：礁石前减速、护航前喂鲸、别在风浪里全速前进。<br><br>总分 = 车票 + 鲸鱼好感 × 2，最高 ⭐⭐⭐。",
+    begin:"🚂 开始航行"}
+};
+// 8 hand cards + 4 sea cards
+const HAND = [
+ {id:"feed", ico:"🐟", n:4, en:["Feed the Whale","Toss dried fish overboard. Whale affinity +2.","+2 🐋"], zh:["投喂小鱼干","把小鱼干抛给座头鲸。鲸鱼好感 +2。","+2 🐋"]},
+ {id:"ticket", ico:"🎟️", n:4, en:["Check Tickets","Walk the carriages and collect fares. Tickets +3.","+3 🎟️"], zh:["检票","穿过车厢收票。车票 +3。","+3 🎟️"]},
+ {id:"slow", ico:"🐢", n:4, en:["Slow Down","Ease off the throttle. This round's reef / storm damage is halved.","🛡️ shield"], zh:["减速慢行","收油门慢行。本回合礁石/风浪伤害减半。","🛡️ 防护"]},
+ {id:"horn", ico:"📯", n:3, en:["Sound the Horn","The whale answers! Draw 1 card (hand max 5).","draw 1"], zh:["鸣笛","鲸鱼回应了笛声！抽 1 张牌（手牌上限 5）。","抽 1 张"]},
+ {id:"repair", ico:"🔧", n:3, en:["Repair Carriage","Patch the hull with spare planks. Hull +2.","+2 🚂"], zh:["维修车厢","用备用木板补好车体。耐久 +2。","+2 🚂"]},
+ {id:"broadcast", ico:"📣", n:3, en:["Whale-Watching Broadcast","Passengers rush to the windows. Tickets +1, affinity +1.","+1 🎟️ +1 🐋"], zh:["观鲸广播","乘客涌到窗边看鲸。车票 +1，鲸鱼好感 +1。","+1 🎟️ +1 🐋"]},
+ {id:"full", ico:"🚀", n:3, en:["Full Speed Ahead","Race the horizon! Tickets +5, hull −1.","+5 🎟️ −1 🚂"], zh:["全速前进","冲向海平线！车票 +5，耐久 −1。","+5 🎟️ −1 🚂"]},
+ {id:"anchor", ico:"⚓", n:2, en:["Drop Anchor & Rest","Rest on calm water. Hull +3, but no tickets can be scored this round.","+3 🚂"], zh:["抛锚休整","在平静海面休整。耐久 +3，但本回合不能得分。","+3 🚂"]}
+];
+const SEA = [
+ {id:"reef", ico:"🪨", kind:"danger", w:3, en:["Reef Cluster","Jagged rocks ahead! Hull −2 unless you slow down (halved)."], zh:["礁石群","前方礁石密布！耐久 −2，减速则伤害减半。"]},
+ {id:"storm", ico:"🌊", kind:"danger", w:3, en:["Heavy Swell","Waves slam the carriages. Hull −1 and lose a random hand card (slowing halves damage)."], zh:["大风浪","巨浪拍打车厢。耐久 −1 并随机弃 1 张手牌（减速伤害减半）。"]},
+ {id:"escort", ico:"🐋", kind:"good", w:2, en:["Whale Escort","The pod swims alongside. If affinity ≥ 4, tickets +4."], zh:["鲸群护航","鲸群在旁伴游。鲸鱼好感 ≥4 时车票 +4。"]},
+ {id:"sunny", ico:"☀️", kind:"good", w:3, en:["Clear Skies","Golden light on the water. Tickets +2."], zh:["晴空万里","金光洒满海面。车票 +2。"]}
+];
+let lang = (navigator.language||"en").toLowerCase().startsWith("zh") ? "zh" : "en";
+let soundOn = true, audioCtx = null;
+let S;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function buildDeck(){const d=[];HAND.forEach(c=>{for(let i=0;i<c.n;i++)d.push(c.id);});return shuffle(d);}
+function pickSea(){const bag=[];SEA.forEach(c=>{for(let i=0;i<c.w;i++)bag.push(c);});return bag[Math.floor(Math.random()*bag.length)];}
+function cardOf(id){return HAND.find(c=>c.id===id);}
+function beep(f,d=0.12,type="sine"){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch(e){}}
+function draw(n){for(let i=0;i<n;i++){if(S.hand.length>=5)return;if(!S.deck.length)S.deck=shuffle(S.discard.splice(0));if(S.deck.length)S.hand.push(S.deck.pop());}}
+function gainTickets(n){if(S.noScore)return 0;S.tickets+=n;return n;}
+
+function newGame(){
+  S={hull:10,tickets:0,affinity:0,round:1,deck:buildDeck(),discard:[],hand:[],sea:null,slow:false,noScore:false,over:false,log:[]};
+  draw(3); S.sea=pickSea(); S.log=[I18N[lang].start];
+  document.getElementById("overlay").classList.remove("show");
+  render();
+}
+function play(idx){
+  if(S.over)return;
+  const id=S.hand.splice(idx,1)[0], card=cardOf(id), t=I18N[lang];
+  S.slow=false; S.noScore=false;
+  let note="";
+  if(id==="feed"){S.affinity+=2;beep(660);}
+  if(id==="ticket"){gainTickets(3);beep(880);}
+  if(id==="slow"){S.slow=true;beep(440);}
+  if(id==="horn"){draw(1);beep(523,.2,"triangle");setTimeout(()=>beep(784,.2,"triangle"),120);}
+  if(id==="repair"){S.hull=Math.min(12,S.hull+2);beep(392);}
+  if(id==="broadcast"){gainTickets(1);S.affinity+=1;beep(740);}
+  if(id==="full"){gainTickets(5);S.hull-=1;beep(988,.18,"sawtooth");}
+  if(id==="anchor"){S.hull=Math.min(12,S.hull+3);S.noScore=true;beep(330);}
+  S.discard.push(id);
+  // sea resolves
+  const sea=S.sea; let seaNote="";
+  if(sea.id==="reef"){const dmg=S.slow?1:2;S.hull-=dmg;seaNote=`−${dmg} 🚂`;hurt();}
+  if(sea.id==="storm"){const dmg=S.slow?0:1;S.hull-=dmg;seaNote=`−${dmg} 🚂`;hurt();
+    if(S.hand.length){const lost=S.hand.splice(Math.floor(Math.random()*S.hand.length),1)[0];S.discard.push(lost);seaNote+=` · −1 🃏 (${cardOf(lost)[lang][0]})`;}}
+  if(sea.id==="escort"){if(S.affinity>=4){const g=gainTickets(4);seaNote=`+${g} 🎟️`;beep(1046,.25);}else seaNote=lang==="zh"?"好感不足，无事发生":"affinity too low — nothing happens";}
+  if(sea.id==="sunny"){const g=gainTickets(2);seaNote=`+${g} 🎟️`;beep(880,.2);}
+  S.log=[`${t.played(card[lang][0])} ${t.sea(sea[lang][0])} <b>${seaNote}</b>`];
+  if(S.hull<=0){S.hull=0;S.over=true;render();return finish(false);}
+  if(S.round>=12){S.over=true;render();return finish(true);}
+  S.round++; while(S.hand.length<3)draw(1); S.sea=pickSea();
+  render();
+}
+function hurt(){beep(160,.25,"sawtooth");const sc=document.getElementById("scene");sc.classList.remove("shake");void sc.offsetWidth;sc.classList.add("shake");}
+function finish(arrived){
+  const t=I18N[lang], score=S.tickets+S.affinity*2;
+  const stars=!arrived?0:(score>=34?3:score>=24?2:score>=14?1:0);
+  if(arrived){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*160));}
+  document.getElementById("panel").innerHTML=
+    `<h2>${arrived?t.arrived:t.sunk}</h2><div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+     <p class="score">${t.finalScore}<br><b>${score}</b></p>
+     <p>🎟️ ${S.tickets} &nbsp;·&nbsp; 🐋 ${S.affinity} × 2 &nbsp;·&nbsp; 🚂 ${S.hull}<br><small>${t.starsHint}</small></p>
+     <p><button class="btn" onclick="newGame()">${t.again}</button></p>`;
+  document.getElementById("overlay").classList.add("show");
+}
+function showRules(){
+  const t=I18N[lang];
+  document.getElementById("panel").innerHTML=
+    `<h2>🚂🐋 ${t.title}</h2><p class="rules">${t.rules}</p>
+     <p><button class="btn" onclick="newGame()">${t.begin}</button></p>`;
+  document.getElementById("overlay").classList.add("show");
+}
+function render(){
+  const t=I18N[lang];
+  document.querySelectorAll("[data-i]").forEach(el=>el.textContent=t[el.dataset.i]);
+  document.getElementById("hull").textContent=S.hull;
+  document.getElementById("tickets").textContent=S.tickets;
+  document.getElementById("affinity").textContent=S.affinity;
+  document.getElementById("round").textContent=`${Math.min(S.round,12)} / 12`;
+  document.getElementById("progress").style.width=((S.round-1)/12*100)+"%";
+  const sea=S.sea, sc=document.getElementById("seaCard");
+  sc.className="sea-card "+sea.kind;
+  sc.innerHTML=`<div style="font-size:12px;letter-spacing:2px;opacity:.85">${t.seaNext}</div>
+    <div class="ico">${sea.ico}</div><h3>${sea[lang][0]}</h3><p>${sea[lang][1]}</p>
+    <p style="margin-top:8px;opacity:.75">🃏 ${t.deck}: ${S.deck.length}</p>`;
+  document.getElementById("hand").innerHTML=S.hand.map((id,i)=>{const c=cardOf(id);return `
+    <div class="card" onclick="play(${i})" role="button" tabindex="0" onkeydown="if(event.key==='Enter')play(${i})">
+      <div class="ico">${c.ico}</div><h3>${c[lang][0]}</h3><p>${c[lang][1]}</p><span class="tag">${c[lang][2]}</span></div>`;}).join("");
+  document.getElementById("log").innerHTML=S.log.join("<br>");
+}
+document.getElementById("langBtn").onclick=()=>{lang=lang==="en"?"zh":"en";if(S.log.length===1&&S.round===1)S.log=[I18N[lang].start];render();};
+document.getElementById("soundBtn").onclick=e=>{soundOn=!soundOn;e.target.textContent=soundOn?"🔊":"🔇";};
+document.getElementById("restartBtn").onclick=()=>showRules();
+newGame(); showRules();
+</script>
+</body>
+</html>
