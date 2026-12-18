@@ -132,6 +132,7 @@ const I18N = {
     played:(c)=>`You played <b>${c}</b>.`,sea:(c)=>`The sea answers: <b>${c}</b>.`,
     arrived:"🏁 Final station reached!",sunk:"💥 The train could go no further…",
     finalScore:"Final score",starsHint:"Tickets + affinity × 2",
+    combo:(n)=>`🔥 Combo ×${n}! Bonus +2 🎟️`,bestCombo:"Best combo",roundsSailed:"Rounds sailed",
     again:"↻ Sail again",how:"How to play",
     rules:"You are the conductor of a train that runs straight across the open sea — no bridge, no land — beside a humpback whale.<br><br>• 12 rounds. Each round the <b>sea card</b> is revealed first, then you play <b>1 hand card</b> (hand refills to 3; max 5).<br>• <b>Hull</b> starts at 10 — if it hits 0, the voyage ends.<br>• <b>Tickets</b> are points. <b>Whale affinity</b> is worth 2 points each, and at 4+ the whale escort pays out.<br>• Read the forecast: slow down for reefs, feed the whale before it escorts you, and don't full-speed into a storm.<br><br>Score = tickets + affinity × 2. Earn up to ⭐⭐⭐.",
     begin:"🚂 Begin the voyage"},
@@ -142,6 +143,7 @@ const I18N = {
     played:(c)=>`你打出了 <b>${c}</b>。`,sea:(c)=>`海面回应：<b>${c}</b>。`,
     arrived:"🏁 抵达终点站！",sunk:"💥 列车再也开不动了……",
     finalScore:"最终得分",starsHint:"车票 + 鲸鱼好感 × 2",
+    combo:(n)=>`🔥 连对 ×${n}！奖励 +2 🎟️`,bestCombo:"最高连对",roundsSailed:"航行回合",
     again:"↻ 再来一局",how:"玩法说明",
     rules:"你是一列海上列车的乘务长——没有桥、没有陆地，列车直接压着海面开，座头鲸在旁伴游。<br><br>• 共 12 回合。每回合海面先亮出<b>海况牌</b>，你再打出 <b>1 张手牌</b>（手牌补到 3 张，上限 5 张）。<br>• <b>耐久</b>初始 10，归零则旅程结束。<br>• <b>车票</b>是分数；<b>鲸鱼好感</b>每点值 2 分，好感 ≥4 时鲸群护航还会送车票。<br>• 看预告出牌：礁石前减速、护航前喂鲸、别在风浪里全速前进。<br><br>总分 = 车票 + 鲸鱼好感 × 2，最高 ⭐⭐⭐。",
     begin:"🚂 开始航行"}
@@ -172,10 +174,10 @@ function pickSea(){const bag=[];SEA.forEach(c=>{for(let i=0;i<c.w;i++)bag.push(c
 function cardOf(id){return HAND.find(c=>c.id===id);}
 function beep(f,d=0.12,type="sine"){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch(e){}}
 function draw(n){for(let i=0;i<n;i++){if(S.hand.length>=5)return;if(!S.deck.length)S.deck=shuffle(S.discard.splice(0));if(S.deck.length)S.hand.push(S.deck.pop());}}
-function gainTickets(n){if(S.noScore)return 0;S.tickets+=n;return n;}
+function gainTickets(n){if(S.noScore||n<=0)return 0;S.tickets+=n;S.scored=true;return n;}
 
 function newGame(){
-  S={hull:10,tickets:0,affinity:0,round:1,deck:buildDeck(),discard:[],hand:[],sea:null,slow:false,noScore:false,over:false,log:[]};
+  S={hull:10,tickets:0,affinity:0,round:1,deck:buildDeck(),discard:[],hand:[],sea:null,slow:false,noScore:false,over:false,log:[],combo:0,bestCombo:0,scored:false};
   draw(3); S.sea=pickSea(); S.log=[I18N[lang].start];
   document.getElementById("overlay").classList.remove("show");
   render();
@@ -183,7 +185,7 @@ function newGame(){
 function play(idx){
   if(S.over)return;
   const id=S.hand.splice(idx,1)[0], card=cardOf(id), t=I18N[lang];
-  S.slow=false; S.noScore=false;
+  S.slow=false; S.noScore=false; S.scored=false;
   let note="";
   if(id==="feed"){S.affinity+=2;beep(660);}
   if(id==="ticket"){gainTickets(3);beep(880);}
@@ -201,7 +203,12 @@ function play(idx){
     if(S.hand.length){const lost=S.hand.splice(Math.floor(Math.random()*S.hand.length),1)[0];S.discard.push(lost);seaNote+=` · −1 🃏 (${cardOf(lost)[lang][0]})`;}}
   if(sea.id==="escort"){if(S.affinity>=4){const g=gainTickets(4);seaNote=`+${g} 🎟️`;beep(1046,.25);}else seaNote=lang==="zh"?"好感不足，无事发生":"affinity too low — nothing happens";}
   if(sea.id==="sunny"){const g=gainTickets(2);seaNote=`+${g} 🎟️`;beep(880,.2);}
-  S.log=[`${t.played(card[lang][0])} ${t.sea(sea[lang][0])} <b>${seaNote}</b>`];
+  // combo: scoring tickets three rounds in a row pays a bonus
+  let comboNote="";
+  if(S.scored){S.combo++;S.bestCombo=Math.max(S.bestCombo,S.combo);
+    if(S.combo>=3){S.tickets+=2;comboNote=` <b>${t.combo(S.combo)}</b>`;beep(1175,.25);}}
+  else S.combo=0;
+  S.log=[`${t.played(card[lang][0])} ${t.sea(sea[lang][0])} <b>${seaNote}</b>${comboNote}`];
   if(S.hull<=0){S.hull=0;S.over=true;render();return finish(false);}
   if(S.round>=12){S.over=true;render();return finish(true);}
   S.round++; while(S.hand.length<3)draw(1); S.sea=pickSea();
@@ -216,6 +223,7 @@ function finish(arrived){
     `<h2>${arrived?t.arrived:t.sunk}</h2><div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
      <p class="score">${t.finalScore}<br><b>${score}</b></p>
      <p>🎟️ ${S.tickets} &nbsp;·&nbsp; 🐋 ${S.affinity} × 2 &nbsp;·&nbsp; 🚂 ${S.hull}<br><small>${t.starsHint}</small></p>
+     <p><small>🧭 ${t.roundsSailed}: ${Math.min(S.round,12)} / 12 &nbsp;·&nbsp; 🔥 ${t.bestCombo}: ×${S.bestCombo}</small></p>
      <p><button class="btn" onclick="newGame()">${t.again}</button></p>`;
   document.getElementById("overlay").classList.add("show");
 }
